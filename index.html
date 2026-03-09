@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Bot — Simulador de Capital</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0a0f;
+    --bg2:      #0f0f18;
+    --bg3:      #141420;
+    --border:   #1e1e30;
+    --green:    #00ff9d;
+    --red:      #ff3d5a;
+    --yellow:   #ffd166;
+    --blue:     #4ea8ff;
+    --text:     #c8c8d8;
+    --muted:    #5a5a7a;
+    --white:    #eeeef8;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  h1, h2, h3, .label { font-family: 'Syne', sans-serif; }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+  .header h1 span { color: var(--green); }
+  .tag {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+
+  /* ── Grid layout ── */
+  .grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* ── Panel ── */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* ── Controls ── */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .field input[type=range] {
+    width: 100%;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+  .field-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .field-val {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .field-sub { color: var(--muted); font-size: 11px; }
+
+  /* ── Stat cards ── */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .stat {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .stat .s-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat .s-val {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat .s-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .green { color: var(--green); }
+  .red   { color: var(--red); }
+  .yellow{ color: var(--yellow); }
+  .blue  { color: var(--blue); }
+
+  /* ── Canvas ── */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    margin-bottom: 16px;
+  }
+  canvas { border-radius: 6px; }
+
+  /* ── Scenarios ── */
+  .scenarios {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .scenario {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    background: var(--bg3);
+  }
+  .scenario .sc-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .scenario .sc-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .scenario .sc-row span:last-child { color: var(--text); font-weight: 500; }
+
+  /* ── Trade log ── */
+  .log-wrap {
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  .log-wrap::-webkit-scrollbar { width: 4px; }
+  .log-wrap::-webkit-scrollbar-track { background: var(--bg); }
+  .log-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .log-row {
+    display: grid;
+    grid-template-columns: 32px 90px 1fr 80px 80px;
+    gap: 8px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    align-items: center;
+    transition: background 0.1s;
+  }
+  .log-row:hover { background: var(--bg2); }
+  .log-row:last-child { border-bottom: none; }
+  .log-header {
+    background: var(--bg3);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+  }
+  .win-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ── Btn ── */
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    background: var(--green);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    margin-top: 8px;
+  }
+
+  /* ── Breakeven line ── */
+  .be-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 11px;
+  }
+  .be-info .be-label { color: var(--muted); }
+  .be-info .be-val { color: var(--yellow); font-weight: 700; font-size: 13px; }
+
+  .monte-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  @media (max-width: 780px) {
+    .grid { grid-template-columns: 1fr; }
+    .scenarios { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Signal Bot <span>//</span> Simulador</h1>
+  <span class="tag">MONTE CARLO</span>
+  <span class="tag">v2.0</span>
+</div>
+
+<div class="grid">
+
+  <!-- ── Painel de controles ── -->
+  <div>
+    <div class="panel">
+      <div class="panel-title">Parâmetros</div>
+
+      <div class="field">
+        <label>Capital Inicial</label>
+        <input type="range" id="capital" min="50" max="10000" step="50" value="100">
+        <div class="field-row">
+          <span class="field-val" id="capitalVal">$100</span>
+          <span class="field-sub">USD</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Risco por Operação</label>
+        <input type="range" id="risk" min="1" max="20" step="1" value="1">
+        <div class="field-row">
+          <span class="field-val" id="riskVal">1%</span>
+          <span class="field-sub" id="riskUsd">= $1.00 / op</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Payout da Plataforma</label>
+        <input type="range" id="payout" min="60" max="95" step="1" value="85">
+        <div class="field-row">
+          <span class="field-val" id="payoutVal">85%</span>
+          <span class="field-sub">retorno por acerto</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Taxa de Acerto do Bot</label>
+        <input type="range" id="winrate" min="45" max="75" step="1" value="58">
+        <div class="field-row">
+          <span class="field-val" id="winrateVal">58%</span>
+          <span class="field-sub" id="wrStatus">▲ lucrativo</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Operações por Dia</label>
+        <input type="range" id="opsday" min="2" max="30" step="1" value="8">
+        <div class="field-row">
+          <span class="field-val" id="opsdayVal">8 ops</span>
+          <span class="field-sub">sinais confirmados</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Dias Simulados</label>
+        <input type="range" id="days" min="7" max="180" step="7" value="30">
+        <div class="field-row">
+          <span class="field-val" id="daysVal">30 dias</span>
+          <span class="field-sub">~1 mês</span>
+        </div>
+      </div>
+
+      <button class="btn" onclick="runSimulation()">▶ SIMULAR</button>
+      <button class="btn secondary" onclick="runMonteCarlo()">⟳ MONTE CARLO (100 cenários)</button>
+    </div>
+  </div>
+
+  <!-- ── Painel de resultados ── -->
+  <div>
+
+    <!-- Breakeven -->
+    <div class="be-info">
+      <span class="be-label">Ponto de equilíbrio para este payout:</span>
+      <span class="be-val" id="beVal">—</span>
+    </div>
+
+    <!-- Gráfico principal -->
+    <div class="panel" style="padding: 16px;">
+      <div class="panel-title">Evolução do Capital</div>
+      <div class="monte-label" id="monteLabel"></div>
+      <div class="chart-wrap">
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat">
+        <div class="s-label">Capital Final</div>
+        <div class="s-val green" id="finalCapital">—</div>
+        <div class="s-sub" id="finalPct">—</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Lucro / Prejuízo</div>
+        <div class="s-val" id="finalPnl">—</div>
+        <div class="s-sub" id="totalOps">—</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Drawdown Máx.</div>
+        <div class="s-val red" id="maxDd">—</div>
+        <div class="s-sub" id="maxDdPct">—</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Dias p/ Dobrar</div>
+        <div class="s-val yellow" id="double">—</div>
+        <div class="s-sub">estimativa</div>
+      </div>
+    </div>
+
+    <!-- 3 cenários -->
+    <div style="margin-top: 16px;">
+      <div class="panel-title" style="margin-bottom: 10px; font-family: 'Syne'; font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase;">3 Cenários Paralelos</div>
+      <div class="scenarios" id="scenarios"></div>
+    </div>
+
+    <!-- Log de trades -->
+    <div class="panel" style="margin-top: 16px; padding: 16px;">
+      <div class="panel-title" style="margin-bottom: 10px;">Histórico de Operações (últimas 50)</div>
+      <div class="log-wrap">
+        <div class="log-row log-header">
+          <span>#</span><span>Ativo</span><span>Direção</span><span>Resultado</span><span>Capital</span>
+        </div>
+        <div id="tradeLog"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ── Parâmetros ───────────────────────────────────────────────────────────────
+const assets = ['EUR/USD','GBP/USD','USD/JPY','AUD/USD','BTC/USD','ETH/USD','BNB/USD','SOL/USD'];
+const dirs   = ['🟢 CALL','🔴 PUT'];
+
+function params() {
+  return {
+    capital: +$('capital').value,
+    risk:    +$('risk').value / 100,
+    payout:  +$('payout').value / 100,
+    wr:      +$('winrate').value / 100,
+    opsDay:  +$('opsday').value,
+    days:    +$('days').value,
+  };
+}
+
+// ── Breakeven ────────────────────────────────────────────────────────────────
+function breakeven(payout) {
+  return 1 / (1 + payout);
+}
+
+// ── Simula sequência de trades ───────────────────────────────────────────────
+function simulate(p, seed) {
+  let capital = p.capital;
+  const equity = [capital];
+  const trades = [];
+  let peak = capital, maxDd = 0, ddDouble = null;
+
+  const totalOps = p.days * p.opsDay;
+  const rng = seededRng(seed ?? Math.random() * 99999);
+
+  for (let i = 0; i < totalOps; i++) {
+    const stake = capital * p.risk;
+    const win   = rng() < p.wr;
+    const pnl   = win ? stake * p.payout : -stake;
+    capital     = Math.max(0, capital + pnl);
+
+    if (capital > peak) peak = capital;
+    const dd = (peak - capital) / peak;
+    if (dd > maxDd) maxDd = dd;
+
+    if (!ddDouble && capital >= p.capital * 2) ddDouble = Math.floor(i / p.opsDay) + 1;
+
+    trades.push({
+      n: i + 1,
+      asset: assets[i % assets.length],
+      dir: dirs[i % 2],
+      win,
+      pnl,
+      capital,
+    });
+
+    equity.push(capital);
+  }
+
+  return { equity, trades, maxDd, ddDouble, final: capital };
+}
+
+// ── Seeded RNG (mulberry32) ──────────────────────────────────────────────────
+function seededRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s += 0x6D2B79F5;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ── Renderiza gráfico ────────────────────────────────────────────────────────
+let chartCanvas = $('chart');
+let ctx = chartCanvas.getContext('2d');
+
+function resizeCanvas() {
+  const wrap = chartCanvas.parentElement;
+  chartCanvas.width  = wrap.clientWidth;
+  chartCanvas.height = wrap.clientHeight;
+}
+
+function drawEquity(equities, colors, labels, capital) {
+  resizeCanvas();
+  ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+  const W = chartCanvas.width, H = chartCanvas.height;
+  const PAD = { t: 10, r: 16, b: 30, l: 60 };
+  const cW = W - PAD.l - PAD.r, cH = H - PAD.t - PAD.b;
+
+  // Encontra min/max global
+  const allVals = equities.flat();
+  const minV = Math.min(...allVals) * 0.97;
+  const maxV = Math.max(...allVals) * 1.03;
+  const len  = equities[0].length;
+
+  const toX = i  => PAD.l + (i / (len - 1)) * cW;
+  const toY = v  => PAD.t + cH - ((v - minV) / (maxV - minV)) * cH;
+
+  // Grid
+  ctx.strokeStyle = '#1e1e30';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = PAD.t + (g / 4) * cH;
+    ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(PAD.l + cW, y); ctx.stroke();
+    const val = maxV - (g / 4) * (maxV - minV);
+    ctx.fillStyle = '#5a5a7a';
+    ctx.font = '10px JetBrains Mono';
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + val.toFixed(0), PAD.l - 6, y + 4);
+  }
+
+  // Linha de capital inicial (referência)
+  const refY = toY(capital);
+  ctx.strokeStyle = '#2a2a40';
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PAD.l, refY); ctx.lineTo(PAD.l + cW, refY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Curvas
+  equities.forEach((eq, idx) => {
+    const col = colors[idx];
+    const alpha = equities.length > 1 ? 0.35 : 1;
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(eq[0]));
+    for (let i = 1; i < eq.length; i++) ctx.lineTo(toX(i), toY(eq[i]));
+    ctx.lineTo(toX(eq.length - 1), H - PAD.b);
+    ctx.lineTo(toX(0), H - PAD.b);
+    ctx.closePath();
+    ctx.fillStyle = col.replace('1)', `${alpha * 0.12})`);
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(eq[0]));
+    for (let i = 1; i < eq.length; i++) ctx.lineTo(toX(i), toY(eq[i]));
+    ctx.strokeStyle = col.replace('1)', `${alpha})`);
+    ctx.lineWidth = equities.length === 1 ? 2 : 1;
+    ctx.stroke();
+  });
+
+  // Eixo X (dias)
+  ctx.fillStyle = '#5a5a7a';
+  ctx.font = '10px JetBrains Mono';
+  ctx.textAlign = 'center';
+  const p = params();
+  for (let d = 0; d <= p.days; d += Math.ceil(p.days / 6)) {
+    const i = d * p.opsDay;
+    if (i < len) {
+      ctx.fillText('d' + d, toX(i), H - 8);
+    }
+  }
+}
+
+// ── Atualiza log ─────────────────────────────────────────────────────────────
+function renderLog(trades) {
+  const last50 = trades.slice(-50).reverse();
+  $('tradeLog').innerHTML = last50.map(t => `
+    <div class="log-row">
+      <span style="color:var(--muted)">${t.n}</span>
+      <span style="color:var(--text)">${t.asset}</span>
+      <span>${t.dir}</span>
+      <span style="color:${t.win ? 'var(--green)' : 'var(--red)'}">
+        ${t.win ? '+' : ''}$${t.pnl.toFixed(2)}
+      </span>
+      <span style="color:var(--text)">$${t.capital.toFixed(2)}</span>
+    </div>
+  `).join('');
+}
+
+// ── Renderiza cenários ────────────────────────────────────────────────────────
+function renderScenarios(p) {
+  const scenarios = [
+    { label: '🐻 Pessimista', wr: Math.max(0.45, p.wr - 0.07), color: 'var(--red)' },
+    { label: '⚖️ Realista',   wr: p.wr,                         color: 'var(--yellow)' },
+    { label: '🚀 Otimista',   wr: Math.min(0.75, p.wr + 0.07), color: 'var(--green)' },
+  ];
+
+  $('scenarios').innerHTML = scenarios.map(sc => {
+    const sp = { ...p, wr: sc.wr };
+    const r  = simulate(sp, 42);
+    const pnl = r.final - p.capital;
+    const pct = ((r.final - p.capital) / p.capital * 100);
+    const sign = pnl >= 0 ? '+' : '';
+    return `
+      <div class="scenario">
+        <div class="sc-title" style="color:${sc.color}">${sc.label}</div>
+        <div class="sc-row"><span>Acerto</span><span>${(sc.wr*100).toFixed(0)}%</span></div>
+        <div class="sc-row"><span>Capital Final</span><span style="color:${sc.color}">$${r.final.toFixed(2)}</span></div>
+        <div class="sc-row"><span>P&L</span><span style="color:${pnl>=0?'var(--green)':'var(--red)'}">${sign}$${pnl.toFixed(2)}</span></div>
+        <div class="sc-row"><span>Variação</span><span style="color:${pnl>=0?'var(--green)':'var(--red)'}">${sign}${pct.toFixed(1)}%</span></div>
+        <div class="sc-row"><span>Drawdown Máx</span><span style="color:var(--red)">${(r.maxDd*100).toFixed(1)}%</span></div>
+        <div class="sc-row"><span>Dobrar em</span><span>${r.ddDouble ? r.ddDouble + 'd' : '—'}</span></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Simulação principal ───────────────────────────────────────────────────────
+function runSimulation() {
+  const p = params();
+  const r = simulate(p);
+
+  const pnl  = r.final - p.capital;
+  const pct  = (pnl / p.capital * 100);
+  const sign = pnl >= 0 ? '+' : '';
+  const be   = breakeven(p.payout);
+
+  // Breakeven
+  $('beVal').textContent = (be * 100).toFixed(1) + '% de acerto mínimo';
+
+  // Status winrate
+  const profitable = p.wr > be;
+  $('wrStatus').textContent = profitable ? '▲ lucrativo' : '▼ prejuízo esperado';
+  $('wrStatus').style.color = profitable ? 'var(--green)' : 'var(--red)';
+
+  // Stats
+  $('finalCapital').textContent = '$' + r.final.toFixed(2);
+  $('finalCapital').style.color = r.final >= p.capital ? 'var(--green)' : 'var(--red)';
+  $('finalPct').textContent     = sign + pct.toFixed(1) + '% em ' + p.days + ' dias';
+  $('finalPnl').textContent     = sign + '$' + Math.abs(pnl).toFixed(2);
+  $('finalPnl').style.color     = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+  $('totalOps').textContent     = (p.days * p.opsDay) + ' operações totais';
+  $('maxDd').textContent        = (r.maxDd * 100).toFixed(1) + '%';
+  $('maxDdPct').textContent     = 'maior sequência de perdas';
+  $('double').textContent       = r.ddDouble ? r.ddDouble + ' dias' : 'não atingido';
+
+  // Gráfico
+  const color = pnl >= 0 ? 'rgba(0,255,157,1)' : 'rgba(255,61,90,1)';
+  drawEquity([r.equity], [color], ['Simulação'], p.capital);
+  $('monteLabel').textContent = '';
+
+  // Log + cenários
+  renderLog(r.trades);
+  renderScenarios(p);
+}
+
+// ── Monte Carlo ───────────────────────────────────────────────────────────────
+function runMonteCarlo() {
+  const p = params();
+  const N = 100;
+  const equities = [];
+  const finals   = [];
+
+  for (let i = 0; i < N; i++) {
+    const r = simulate(p, i * 1337 + 42);
+    equities.push(r.equity);
+    finals.push(r.final);
+  }
+
+  finals.sort((a, b) => a - b);
+  const profitable = finals.filter(f => f > p.capital).length;
+
+  // Gráfico com todas as curvas
+  const colors = equities.map((_, i) => {
+    const f = finals[i] > p.capital ? 'rgba(0,255,157,1)' : 'rgba(255,61,90,1)';
+    return f;
+  });
+
+  // Só mostra 40 curvas para não poluir
+  drawEquity(equities.slice(0, 40), colors.slice(0, 40), [], p.capital);
+  $('monteLabel').textContent = `${N} simulações — ${profitable}% lucrativas`;
+
+  // Stats com mediana
+  const median = finals[Math.floor(N / 2)];
+  const pnl    = median - p.capital;
+  const sign   = pnl >= 0 ? '+' : '';
+
+  $('finalCapital').textContent = '$' + median.toFixed(2);
+  $('finalCapital').style.color = median >= p.capital ? 'var(--green)' : 'var(--red)';
+  $('finalPct').textContent     = sign + ((pnl / p.capital) * 100).toFixed(1) + '% mediana';
+  $('finalPnl').textContent     = sign + '$' + Math.abs(pnl).toFixed(2);
+  $('finalPnl').style.color     = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+
+  renderScenarios(p);
+}
+
+// ── Live update sliders ───────────────────────────────────────────────────────
+function updateLabels() {
+  const p = params();
+  $('capitalVal').textContent = '$' + p.capital;
+  $('riskVal').textContent    = (p.risk * 100).toFixed(0) + '%';
+  $('riskUsd').textContent    = '= $' + (p.capital * p.risk).toFixed(2) + ' / op';
+  $('payoutVal').textContent  = ($('payout').value) + '%';
+  $('winrateVal').textContent = ($('winrate').value) + '%';
+  $('opsdayVal').textContent  = p.opsDay + ' ops';
+  $('daysVal').textContent    = p.days + ' dias';
+
+  const be = breakeven(p.payout);
+  $('beVal').textContent = (be * 100).toFixed(1) + '% de acerto mínimo';
+  const profitable = p.wr > be;
+  $('wrStatus').textContent = profitable ? '▲ lucrativo' : '▼ prejuízo esperado';
+  $('wrStatus').style.color = profitable ? 'var(--green)' : 'var(--red)';
+}
+
+['capital','risk','payout','winrate','opsday','days'].forEach(id => {
+  $(id).addEventListener('input', () => { updateLabels(); });
+});
+
+window.addEventListener('resize', () => {
+  // re-draw on resize if there's data
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+updateLabels();
+runSimulation();
+</script>
+</body>
+</html>
