@@ -286,7 +286,7 @@
         <label>Capital Inicial</label>
         <input type="range" id="capital" min="50" max="10000" step="50" value="100">
         <div class="field-row">
-          <span class="field-val" id="capitalVal">$100</span>
+          <span class="field-val" id="capitalVal">$10</span>
           <span class="field-sub">USD</span>
         </div>
       </div>
@@ -413,9 +413,9 @@ const dirs   = ['🟢 CALL','🔴 PUT'];
 function params() {
   return {
     capital: +$('capital').value,
-    risk:    +$('risk').value / 100,
-    payout:  +$('payout').value / 100,
-    wr:      +$('winrate').value / 100,
+    risk:    +$('risk').value / 10,
+    payout:  +$('payout').value / 10,
+    wr:      +$('winrate').value / 10,
     opsDay:  +$('opsday').value,
     days:    +$('days').value,
   };
@@ -608,12 +608,12 @@ function runSimulation() {
   const r = simulate(p);
 
   const pnl  = r.final - p.capital;
-  const pct  = (pnl / p.capital * 100);
+  const pct  = (pnl / p.capital * 10);
   const sign = pnl >= 0 ? '+' : '';
   const be   = breakeven(p.payout);
 
   // Breakeven
-  $('beVal').textContent = (be * 100).toFixed(1) + '% de acerto mínimo';
+  $('beVal').textContent = (be * 10).toFixed(1) + '% de acerto mínimo';
 
   // Status winrate
   const profitable = p.wr > be;
@@ -627,7 +627,7 @@ function runSimulation() {
   $('finalPnl').textContent     = sign + '$' + Math.abs(pnl).toFixed(2);
   $('finalPnl').style.color     = pnl >= 0 ? 'var(--green)' : 'var(--red)';
   $('totalOps').textContent     = (p.days * p.opsDay) + ' operações totais';
-  $('maxDd').textContent        = (r.maxDd * 100).toFixed(1) + '%';
+  $('maxDd').textContent        = (r.maxDd * 10).toFixed(1) + '%';
   $('maxDdPct').textContent     = 'maior sequência de perdas';
   $('double').textContent       = r.ddDouble ? r.ddDouble + ' dias' : 'não atingido';
 
@@ -644,7 +644,7 @@ function runSimulation() {
 // ── Monte Carlo ───────────────────────────────────────────────────────────────
 function runMonteCarlo() {
   const p = params();
-  const N = 100;
+  const N = 10;
   const equities = [];
   const finals   = [];
 
